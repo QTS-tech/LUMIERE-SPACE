@@ -84,17 +84,23 @@
             width: 10px; 
             height: 10px; 
         }
+        #reticle.ai-pointing { border-color: rgba(255,255,255,0.95); box-shadow: 0 0 12px rgba(255,255,255,0.85); }
+        #reticle .ai-hold-ring { position: absolute; top: 50%; left: 50%; width: 38px; height: 38px; overflow: visible; transform: translate(-50%, -50%) rotate(-90deg) scale(0.45); opacity: 0; pointer-events: none; transition: opacity 0.18s ease, transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        #reticle .ai-hold-ring circle { fill: none; stroke-width: 2; }
+        #reticle .ai-hold-ring-track { stroke: rgba(255,255,255,0.28); }
+        #reticle .ai-hold-ring-progress { stroke: #fff; stroke-dasharray: 100.53; stroke-dashoffset: calc(100.53 * (1 - var(--ai-hold-progress, 0))); filter: drop-shadow(0 0 4px rgba(255,255,255,0.9)); }
+        #reticle.ai-charging .ai-hold-ring { opacity: 1; transform: translate(-50%, -50%) rotate(-90deg) scale(1); }
         
-        #q-prompt, #interaction-prompt, #floor-prompt, #fly-up-prompt, #fly-down-prompt {
+        #q-prompt, #interaction-prompt, #floor-prompt, #fly-up-prompt, #fly-down-prompt, #ai-generation-hint {
             position: absolute; left: 32px;
             display: flex; align-items: center; gap: 12px;
             color: rgba(255, 255, 255, 0.86); font-size: 12px; font-weight: 400;
             letter-spacing: 2px; z-index: 2000; pointer-events: none;
             opacity: 0; transition: opacity 0.3s ease;
         }
-        #q-prompt, #interaction-prompt, #floor-prompt { top: 32px; }
+        #q-prompt, #interaction-prompt, #floor-prompt, #ai-generation-hint { top: 32px; }
         #floor-prompt.active { opacity: 1; }
-        #fly-up-prompt.active, #fly-down-prompt.active { opacity: 1; }
+        #fly-up-prompt.active, #fly-down-prompt.active, #ai-generation-hint.active { opacity: 1; }
         #command-hint { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 12px; color: rgba(255,255,255,0.58); font-size: 10px; letter-spacing: 1px; }
         #command-hint .prompt-key { min-width: 34px; height: 24px; padding: 0 6px; font-size: 10px; }
         #command-hint .command-hint-text { margin-right: 8px; }
@@ -144,7 +150,7 @@
         }
         .focus-tick { display: block; width: 13px; height: 3px; border-radius: 999px; background: rgba(255,255,255,0.46); }
 
-        #music-now-playing {
+        #music-now-playing, #ai-generation-status {
             position: absolute;
             top: 24px;
             left: 50%;
@@ -166,11 +172,15 @@
             text-align: center;
             transition: opacity 0.35s ease, transform 0.35s ease;
         }
-        #music-now-playing.active {
+        #music-now-playing.active, #ai-generation-status.active {
             display: flex;
             opacity: 1;
             transform: translateX(-50%) translateY(0);
         }
+        #ai-generation-status { z-index: 4101; width: fit-content; max-width: calc(100vw - 32px); box-sizing: border-box; overflow: hidden; letter-spacing: 1px; line-height: 1.6; white-space: normal; }
+        #ai-generation-status::before { content: ''; position: absolute; inset: 0; z-index: 0; transform: scaleX(var(--ai-request-progress, 0)); transform-origin: left center; background: rgba(255,255,255,0.28); filter: drop-shadow(4px 0 10px rgba(255,255,255,0.4)); opacity: 0; transition: transform 100ms linear, opacity 0.25s ease; pointer-events: none; }
+        #ai-generation-status.has-progress::before { opacity: 1; }
+        #ai-generation-status-message { position: relative; z-index: 1; text-shadow: 0 1px 8px rgba(0,0,0,0.55); }
 
         #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #000; display: flex; align-items: center; justify-content: center; z-index: 2000; color: white; transition: opacity 0.8s ease; }
         #file-input-label { transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease; }
@@ -261,6 +271,22 @@
         /* 即時光影確認彈窗樣式 */
         #realtime-shadows-confirm-overlay { position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(40px); color: white; display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 8000; padding: 40px; box-sizing: border-box; animation: overlay-fade-in 0.4s ease-out; }
         .realtime-shadows-confirm-container { max-width: 560px; background: var(--bg-glass); border: 1px solid var(--border-glass); padding: 50px; text-align: center; backdrop-filter: blur(20px); }
+        #ai-generation-terms-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.88); backdrop-filter: blur(40px); color: white; display: none; align-items: center; justify-content: center; z-index: 8500; padding: 24px; box-sizing: border-box; animation: overlay-fade-in 0.4s ease-out; }
+        .ai-generation-terms-container { width: min(760px, 100%); max-height: 100%; display: flex; flex-direction: column; box-sizing: border-box; background: var(--bg-glass); border: 1px solid var(--border-glass); padding: 32px; backdrop-filter: blur(20px); }
+        #ai-generation-terms-content { overflow-y: auto; margin: 0 0 24px; padding-right: 10px; text-align: left; font-size: 13px; line-height: 1.9; letter-spacing: 0.4px; opacity: 0.9; user-select: text; -webkit-user-select: text; }
+        #ai-generation-terms-content p { margin: 0 0 14px; }
+        #ai-generation-terms-content p:last-child { margin-bottom: 0; }
+        #ai-generation-terms-actions { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; }
+        #ai-alpha-warning-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.9); backdrop-filter: blur(40px); color: white; display: none; align-items: center; justify-content: center; z-index: 8600; padding: 24px; box-sizing: border-box; animation: overlay-fade-in 0.4s ease-out; }
+        #ai-alpha-warning-message { overflow-y: auto; margin: 0 0 24px; padding-right: 10px; text-align: left; font-size: 13px; line-height: 1.9; letter-spacing: 0.4px; opacity: 0.9; user-select: text; -webkit-user-select: text; }
+        #ai-alpha-warning-actions { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; }
+        @media (max-width: 600px) {
+            .ai-generation-terms-container { padding: 22px 18px; }
+            #ai-generation-terms-actions { flex-direction: column; }
+            #ai-generation-terms-actions .glass-btn { width: 100%; box-sizing: border-box; }
+            #ai-alpha-warning-actions { flex-direction: column; }
+            #ai-alpha-warning-actions .glass-btn { width: 100%; box-sizing: border-box; }
+        }
 
         /* 說明介面樣式 */
         #help-overlay { position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.8); backdrop-filter: blur(40px); color: white; display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 5000; padding: 40px; box-sizing: border-box; animation: overlay-fade-in 0.6s ease-out; }
@@ -422,7 +448,12 @@
         </div>
     </div>
     <div id="canvas-container"></div>
-    <div id="reticle"></div>
+    <div id="reticle">
+        <svg class="ai-hold-ring" viewBox="0 0 36 36" aria-hidden="true">
+            <circle class="ai-hold-ring-track" cx="18" cy="18" r="16"></circle>
+            <circle class="ai-hold-ring-progress" cx="18" cy="18" r="16"></circle>
+        </svg>
+    </div>
     <div id="floor-title-overlay">
         <div class="f-title" id="f-title"></div>
         <div class="f-subtitle" id="f-subtitle"></div>
@@ -455,6 +486,7 @@
 
     <div id="fps-counter">FPS: 0</div>
     <div id="q-prompt"><span class="prompt-key">Q</span><span class="prompt-label" data-lang-key="promptDetails">查看作品詳細資訊</span></div>
+    <div id="ai-generation-hint"><span class="prompt-key">左鍵</span><span class="prompt-label" id="ai-generation-hint-label">指向畫作，長按選擇</span></div>
     <div id="interaction-prompt"><span class="prompt-key">SPACE</span><span class="prompt-label" data-lang-key="promptSit">坐下</span></div>
     <div id="floor-prompt"><span class="prompt-key">SHIFT</span><span class="prompt-key">E</span><span class="prompt-label" data-lang-key="promptPreviousFloor">切換上一層</span></div>
     <div id="fly-up-prompt"><span class="prompt-key">SPACE</span><span class="prompt-label" data-lang-key="promptFlyUp">攀升高度</span></div>
@@ -467,6 +499,9 @@
     <div id="video-timer">00:00 / 00:00</div>
     <div id="focus-meter" aria-hidden="true"><div id="focus-meter-track"></div></div>
     <div id="music-now-playing">Now Playing: -</div>
+    <div id="ai-generation-status" role="status" aria-live="polite">
+        <span id="ai-generation-status-message"></span>
+    </div>
 
     <div id="ui-layer">
         <div style="text-align: center; pointer-events: none;">
@@ -526,8 +561,39 @@
             <label data-lang-key="fpsCounter" style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" id="fps-toggle"> 幀數顯示</label>
             <label data-lang-key="torch" style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" id="flashlight-toggle"> 手電筒 (F)</label>
             <label data-lang-key="nightSky" style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" id="night-sky-toggle"> 星空</label>
+            <label data-lang-key="aiAnimatedGeneration" style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" id="ai-animated-generation-toggle"> AI 生成動圖</label>
         </div>
         <button class="glass-btn" id="reset-settings" data-lang-key="restoreDefault" style="width:100%; margin-top:10px; font-size:9px;">恢復預設值</button>
+    </div>
+
+    <div id="ai-generation-terms-overlay" role="dialog" aria-modal="true" aria-labelledby="ai-generation-terms-title" aria-describedby="ai-generation-terms-content">
+        <div class="ai-generation-terms-container">
+            <h2 id="ai-generation-terms-title" style="font-size: 18px; font-weight: 400; letter-spacing: 2px; margin: 0 0 18px;">流光空間 AI 生成服務條款</h2>
+            <div id="ai-generation-terms-content">
+                <p>歡迎使用「流光空間」所提供之人工智慧生成服務（以下簡稱「本服務」）。為保障您的權益並明確雙方之權利與義務，請於使用本服務前詳細閱讀以下條款（以下簡稱「本條款」）。當您開始使用本服務，即表示您已閱讀、瞭解並同意接受本條款之所有內容。</p>
+                <p><strong>一、 適用範圍與條款修訂</strong><br>本條款適用於「流光空間」（以下簡稱「本平台」）所提供之一切 AI 圖像、影音或文字生成相關服務及功能。<br><br>本平台保留隨時修訂、增刪本條款之權利。修訂不另行個別通知。若您於條款修訂後繼續使用本服務，視為您已同意接受修訂後之條款。</p>
+                <p><strong>二、 智慧財產權</strong><br>1. 您於使用本服務上傳任何參考圖片、文字、音訊或其他素材（以下簡稱「輸入內容」）時，應確保您為該輸入內容之著作權人，或已取得合法、完整之授權（包含重製、改作及傳輸予 AI 系統進行運算處理之權利）。<br><br>2. 嚴禁上傳任何未經授權、侵害第三方智慧財產權（包含但不限於著作權、商標權、專利權）、肖像權、隱私權或其他合法權益之圖片或素材。若因您上傳之輸入內容引發任何糾紛，由您自行承擔所有法律責任，與本平台無涉；若因此致本平台受有任何損害，您應負完全賠償責任。<br><br>3. 生成內容之權利歸屬：在符合本條款及相關法令之前提下，透過本服務所產出之結果（以下簡稱「生成內容」），其使用權歸屬於您。本平台不保證生成內容必然受著作權法保護，亦不保證其完全不與第三方既有作品相似。</p>
+                <p><strong>三、 用戶行為規範</strong><br>使用本服務時，請勿進行下列行為：<br>1. 上傳任何違反公共良俗之內容並用於生成（包含但不限於暴力、血腥、色情、猥褻、仇恨言論、歧視或詐欺資訊）。<br>2. 侵害他人名譽、隱私權、肖像權，或未經當事人同意製作Deepfake影像及冒用他人身分。<br>3. 企圖規避、破解或干擾本服務之安全機制、內容過濾系統或技術限制。<br>4. 將本服務用於任何非法商業用途，或大量自動化要求系統資源。</p>
+                <p><strong>四、 資料使用與隱私權</strong><br>您所上傳之輸入內容及生成內容，本平台僅於提供、維護及優化本服務之必要範圍內進行處理。<br>除非經您明確同意，或依法令規定及政府機關之合法要求，本平台不會將您的未公開輸入內容對外揭露或販售予第三方。</p>
+                <p><strong>五、 免責聲明</strong><br>現況提供：本服務係依現有之基礎提供，本平台不對服務之中斷、錯誤、安全性，或生成內容之準確性、完整性及特定用途適用性作任何擔保責任。<br><br>第三方權利風險：由於 AI 模型運算之特性，本平台無法保證生成內容完全不會意外觸及第三方之商標、設計或著作元素。您於商業使用或公開發布生成內容前，應自行評估並承擔相關侵權審查之責任。<br><br>免責聲明：在法律允許之最大範圍內，本平台對於因使用或無法使用本服務所生之任何間接、附帶、衍生性或懲罰性損害不負賠償責任。</p>
+                <p><strong>六、 違規處理</strong><br>若本平台發現或接獲檢舉，合理懷疑您有違反本條款之情事，本平台有權不經事先通知，對其處理甚至終止您使用本服務之權利，並保留依法追究之權利。</p>
+                <p><strong>七、 法律根據</strong><br>本條款之解釋與適用，以及與本條款有關的爭議，均應依照中華民國法律予以處理。</p>
+            </div>
+            <div id="ai-generation-terms-actions">
+                <button class="glass-btn" id="ai-generation-terms-accept" data-lang-key="aiTermsAccept">我已閱讀並同意</button>
+                <button class="glass-btn" id="ai-generation-terms-cancel" data-lang-key="aiTermsCancel">取消</button>
+            </div>
+        </div>
+    </div>
+    <div id="ai-alpha-warning-overlay" role="dialog" aria-modal="true" aria-labelledby="ai-alpha-warning-title" aria-describedby="ai-alpha-warning-message">
+        <div class="ai-generation-terms-container">
+            <h2 id="ai-alpha-warning-title" data-lang-key="aiAlphaWarningTitle" style="font-size: 18px; font-weight: 400; letter-spacing: 2px; margin: 0 0 18px;">注意！目前是 Alpha 版本的 AI 生成服務</h2>
+            <div id="ai-alpha-warning-message" data-lang-key="aiAlphaWarningMessage">該功能仍於內測階段，可能需要更長的處理時間，且成品可能會較不理想，在使用前，請確保你能夠接受，且注意智慧財產權的底線，對許多創作者來說，未經允許將作品上傳給AI生成是大忌，可能被認為不尊重創作，因為AI模型可能會把作品當作未來的模型訓練素材，請確保你的作品經授權才使用此功能，如有爭議，本工作室概不負責，我們已盡到提醒義務。</div>
+            <div id="ai-alpha-warning-actions">
+                <button class="glass-btn" id="ai-alpha-warning-accept" data-lang-key="aiAlphaWarningAccept">我已了解，繼續</button>
+                <button class="glass-btn" id="ai-alpha-warning-cancel" data-lang-key="aiAlphaWarningCancel">取消</button>
+            </div>
+        </div>
     </div>
 
     <div id="start-overlay">
@@ -654,6 +720,17 @@
         let commandHistory = [], commandHistoryIndex = -1;
         let canJump = true, velocityY = 0, moveVelocity = new THREE.Vector2(0, 0), isLoading = false, isPaused = true, isSettingsOpen = false, isHelpOpen = false, floorTitleRequested = false, isClosingCommandLine = false;
         let isTitleEasterEggActive = false, titleEasterEggTimer = null;
+        let aiHoldCanvas = null, aiHoldStartedAt = 0, aiHoldProgress = 0, aiSelectedCanvas = null, aiRequestState = 'idle', aiRequestStartedAt = 0, aiRequestElapsedMs = 0, aiFailureDismissTimer = null, pointedCanvasForAi = null;
+        const AI_ARTWORK_HOLD_DURATION_MS = 1000;
+        const AI_REQUEST_DURATION_MS = 10000;
+        const AI_REQUEST_MAX_PROGRESS = 75;
+        const AI_FAILURE_STATUS_DURATION_MS = 5000;
+        const AI_VIDEO_UNSUPPORTED_MESSAGE = 'AI 生成服務僅支援圖片轉影片，請選擇其他作品';
+        const getAiArtworkProgress = (elapsed) => {
+            const ratio = Math.min(1, Math.max(0, elapsed / AI_REQUEST_DURATION_MS));
+            const easedRatio = 1 - Math.pow(1 - ratio, 3);
+            return easedRatio * AI_REQUEST_MAX_PROGRESS;
+        };
         let lastTime = performance.now(), frameCount = 0;
 
         let isZooming = false, targetZoomFov = 25, currentVisualFov = 60;
@@ -771,6 +848,94 @@
             }, 350);
         };
 
+        const setAiGenerationProgress = (progress) => {
+            document.getElementById('ai-generation-status').style.setProperty('--ai-request-progress', String(progress / 100));
+        };
+
+        const showAiGenerationStatus = (message, showProgress = false) => {
+            const status = document.getElementById('ai-generation-status');
+            hideMusicNowPlaying();
+            document.getElementById('ai-generation-status-message').textContent = message;
+            status.style.display = 'flex';
+            status.classList.add('active');
+            status.classList.toggle('has-progress', showProgress);
+        };
+
+        const hideAiGenerationStatus = () => {
+            const status = document.getElementById('ai-generation-status');
+            status.classList.remove('active');
+            status.classList.remove('has-progress');
+            setAiGenerationProgress(0);
+            setTimeout(() => {
+                if (!status.classList.contains('active')) status.style.display = 'none';
+            }, 350);
+        };
+
+        const resetAiArtworkRequest = () => {
+            if (aiFailureDismissTimer) {
+                clearTimeout(aiFailureDismissTimer);
+                aiFailureDismissTimer = null;
+            }
+            aiRequestState = 'idle';
+            aiRequestStartedAt = 0;
+            aiRequestElapsedMs = 0;
+            setAiGenerationProgress(0);
+        };
+
+        const startAiArtworkRequest = () => {
+            if (aiFailureDismissTimer) {
+                clearTimeout(aiFailureDismissTimer);
+                aiFailureDismissTimer = null;
+            }
+            aiRequestState = 'sending';
+            aiRequestStartedAt = performance.now();
+            aiRequestElapsedMs = 0;
+            setAiGenerationProgress(0);
+            showAiGenerationStatus('正在傳送請求至伺服器...', true);
+        };
+
+        const pauseAiArtworkRequestForCancel = () => {
+            aiRequestElapsedMs = performance.now() - aiRequestStartedAt;
+            aiRequestStartedAt = 0;
+            aiRequestState = 'cancel-confirm';
+            setAiGenerationProgress(getAiArtworkProgress(aiRequestElapsedMs));
+            showAiGenerationStatus('確定要取消嗎？再次點擊右鍵或非畫作區域取消工作', true);
+        };
+
+        const resumeAiArtworkRequest = () => {
+            aiRequestState = 'sending';
+            aiRequestStartedAt = performance.now() - aiRequestElapsedMs;
+            showAiGenerationStatus('正在傳送請求至伺服器...', true);
+        };
+
+        const updateAiArtworkRequest = () => {
+            if (aiRequestState !== 'sending') return;
+            const elapsed = Math.min(AI_REQUEST_DURATION_MS, performance.now() - aiRequestStartedAt);
+            aiRequestElapsedMs = elapsed;
+            setAiGenerationProgress(getAiArtworkProgress(elapsed));
+            if (elapsed >= AI_REQUEST_DURATION_MS) {
+                setAiGenerationProgress(100);
+                aiRequestState = 'failed';
+                aiRequestStartedAt = 0;
+                showAiGenerationStatus('伺服器連線失敗，請重試', true);
+                aiFailureDismissTimer = setTimeout(() => {
+                    aiFailureDismissTimer = null;
+                    if (aiRequestState !== 'failed') return;
+                    aiRequestState = 'failed-dismissed';
+                    hideAiGenerationStatus();
+                }, AI_FAILURE_STATUS_DURATION_MS);
+            }
+        };
+
+        const cancelAiArtworkHold = () => {
+            aiHoldCanvas = null;
+            aiHoldStartedAt = 0;
+            aiHoldProgress = 0;
+            const reticle = document.getElementById('reticle');
+            reticle.classList.remove('ai-charging');
+            reticle.style.setProperty('--ai-hold-progress', 0);
+        };
+
         const updateMusicGain = () => {
             if (!musicGain) return;
             const target = state.audioMuted ? 0 : state.musicVolume;
@@ -802,7 +967,11 @@
                 enterGallery: "Enter Gallery", dropFolder: "DROP FOLDER HERE", floors: "Floors (E)", engine: "Engine (U)",
                 systemOptics: "SYSTEM OPTICS", movementSpeed: "Movement Speed", jumpImpulse: "Jump Impulse",
                 footstepVolume: "Footstep Volume", ambienceVolume: "Ambience Volume", musicVolume: "Music Volume",
-                nightSky: "Night Sky",
+                nightSky: "Night Sky", aiAnimatedGeneration: "AI-Generated Animated Images",
+                aiTermsAccept: "I have read and agree", aiTermsCancel: "Cancel",
+                aiAlphaWarningTitle: "Notice! AI Generation Service Is in Alpha",
+                aiAlphaWarningMessage: "This feature is still in beta testing. Processing may take longer, and results may be less satisfactory. Before using it, please make sure you accept this, and respect intellectual property rights. For many creators, uploading their work to AI without permission is a serious offense and may be considered disrespectful. AI models may use works as training material for future models. Please ensure you have permission to use your work with this feature. The studio accepts no responsibility for any disputes; we have fulfilled our duty to inform you.",
+                aiAlphaWarningAccept: "I understand and want to continue", aiAlphaWarningCancel: "Cancel",
                 viewPerspective: "View Perspective (FOV)", viewHeight: "View Height", ambientLight: "Ambient Light", spotlightPower: "Spotlight Power",
                 focusScale: "Focus Scale", realtimeShadows: "Real-time Shadows", lights: "Lights", reticle: "Reticle", muteAll: "Mute Audio (Y)", fpsCounter: "FPS Counter", motionBlur: "Motion Blur",
                 torch: "Torch (F)", restoreDefault: "Restore Default", materialTheme: "Material Theme", themeClassic: "Classic", themeModern: "Modern", themeTechnology: "Technology", themeWesternArt: "Western Art", themeMinimal: "Minimal", pause: "PAUSE", resumeSession: "Resume Session",
@@ -843,7 +1012,11 @@
                 enterGallery: "進入展覽", dropFolder: "將資料夾拖到這裡", floors: "樓層 (E)", engine: "設定 (U)",
                 systemOptics: "系統選項", movementSpeed: "移動速度", jumpImpulse: "跳躍力道", 
                 footstepVolume: "腳步音量", ambienceVolume: "環境音量", musicVolume: "音樂音量", videoVolume: "影片音量",
-                nightSky: "星空",
+                nightSky: "星空", aiAnimatedGeneration: "AI 生成動圖",
+                aiTermsAccept: "我已閱讀並同意", aiTermsCancel: "取消",
+                aiAlphaWarningTitle: "注意！目前是 Alpha 版本的 AI 生成服務",
+                aiAlphaWarningMessage: "該功能仍於內測階段，可能需要更長的處理時間，且成品可能會較不理想，在使用前，請確保你能夠接受，且注意智慧財產權的底線，對許多創作者來說，未經允許將作品上傳給AI生成是大忌，可能被認為不尊重創作，因為AI模型可能會把作品當作未來的模型訓練素材，請確保你的作品經授權才使用此功能，如有爭議，本工作室概不負責，我們已盡到提醒義務。",
+                aiAlphaWarningAccept: "我已了解，繼續", aiAlphaWarningCancel: "取消",
                 viewPerspective: "視角廣度 (FOV)", viewHeight: "視角高度", ambientLight: "環境光", spotlightPower: "聚光燈強度",
                 focusScale: "光圈大小", realtimeShadows: "即時光影", lights: "燈光", reticle: "準星", muteAll: "靜音 (Y)", fpsCounter: "幀數顯示", motionBlur: "動態模糊",
                 torch: "手電筒 (F)", restoreDefault: "恢復預設值", materialTheme: "佈景主題", themeClassic: "經典", themeModern: "現代", themeTechnology: "科技", themeWesternArt: "西洋藝術", themeMinimal: "極簡", pause: "暫停", resumeSession: "返回",
@@ -881,7 +1054,7 @@
             }
         };
 
-        const state = { speed: 0.38, jumpForce: 0.2, footstepVolume: 1.0, ambienceVolume: 0.5, musicVolume: 0.3, videoVolume: 0.8, fov: 60, viewHeight: 5.5, ambientIntensity: 0.4, spotIntensity: 35, spotAngle: 0.7, spotVisible: true, realtimeShadows: false, reticleVisible: true, flashlightOn: false, fpsVisible: false, audioMuted: false, motionBlurEnabled: false, materialTheme: 'classic' };
+        const state = { speed: 0.38, jumpForce: 0.2, footstepVolume: 1.0, ambienceVolume: 0.5, musicVolume: 0.3, videoVolume: 0.8, fov: 60, viewHeight: 5.5, ambientIntensity: 0.4, spotIntensity: 35, spotAngle: 0.7, spotVisible: true, realtimeShadows: false, reticleVisible: true, flashlightOn: false, fpsVisible: false, audioMuted: false, motionBlurEnabled: false, aiAnimatedGeneration: false, materialTheme: 'classic' };
         const DEFAULT_LOAD_URL = ''; 
         const defaultState = { ...state };
         const ROOM = { w: 100, d: 120, h: 22 }; 
@@ -3058,6 +3231,10 @@
             document.getElementById('realtime-shadows-confirm-overlay').style.display = 'none';
         }
 
+        function closeAiGenerationTerms() {
+            document.getElementById('ai-generation-terms-overlay').style.display = 'none';
+        }
+
         function applyLanguage(lang) {
             if (!translations[lang]) return;
             currentLang = lang;
@@ -3190,6 +3367,7 @@
 
         function updatePromptStack() {
             const prompts = [
+                document.getElementById('ai-generation-hint'),
                 document.getElementById('q-prompt'),
                 document.getElementById('interaction-prompt'),
                 document.getElementById('floor-prompt'),
@@ -3199,7 +3377,7 @@
             let visibleIndex = 0;
 
             prompts.forEach(promptElement => {
-                const isVisible = ['q-prompt', 'floor-prompt', 'fly-up-prompt', 'fly-down-prompt'].includes(promptElement.id)
+                const isVisible = ['ai-generation-hint', 'q-prompt', 'floor-prompt', 'fly-up-prompt', 'fly-down-prompt'].includes(promptElement.id)
                     ? promptElement.classList.contains('active')
                     : parseFloat(promptElement.style.opacity || '0') > 0;
                 promptElement.style.top = `${32 + visibleIndex * 52}px`;
@@ -3745,6 +3923,7 @@
                     }));
                     canvas.position.z = 0.245; configureShadowObject(canvas, false, false); artGroup.add(canvas); selectableArt.push(canvas); 
                     canvas.userData.artData = item; // 將作品數據存入 3D 物件中
+                    canvas.userData.isVideo = Boolean(vEl);
                     const mlSign = createArtworkMLSign(dataObj, artGroup, w, h);
                     const finalPos = wall.start + (cursor + w/2) * wall.dir; // 根據牆面方向計算最終世界座標
                     artGroup.position.set(wall.axis === 'x' ? finalPos : wall.pos.x, 8, wall.axis === 'z' ? finalPos : wall.pos.z);
@@ -3864,6 +4043,7 @@
             document.getElementById('mute-toggle').checked = state.audioMuted;
             document.getElementById('flashlight-toggle').checked = state.flashlightOn;
             document.getElementById('night-sky-toggle').checked = nightSkyForced;
+            document.getElementById('ai-animated-generation-toggle').checked = state.aiAnimatedGeneration;
             document.getElementById('material-theme-select').value = state.materialTheme;
         }
 
@@ -3871,6 +4051,11 @@
             if (document.activeElement) document.activeElement.blur();
             // Reset state object by copying from defaultState
             Object.assign(state, defaultState);
+            aiSelectedCanvas = null;
+            resetAiArtworkRequest();
+            cancelAiArtworkHold();
+            hideAiGenerationStatus();
+            document.getElementById('ai-generation-hint').classList.remove('active');
 
             // Update UI sliders to reflect default values
             document.getElementById('speed-slider').value = state.speed;
@@ -4142,6 +4327,44 @@
             document.getElementById('fps-toggle').onchange = (e) => { state.fpsVisible = e.target.checked; document.getElementById('fps-counter').style.display = state.fpsVisible ? 'block' : 'none'; saveSettings(); };
             document.getElementById('flashlight-toggle').onchange = (e) => { state.flashlightOn = e.target.checked; flashlight.visible = state.flashlightOn; saveSettings(); };
             document.getElementById('night-sky-toggle').onchange = (e) => { nightSkyForced = e.target.checked; updateNightSkyState(); saveSettings(); };
+            document.getElementById('ai-animated-generation-toggle').onchange = (e) => {
+                if (!e.target.checked) {
+                    state.aiAnimatedGeneration = false;
+                    aiSelectedCanvas = null;
+                    resetAiArtworkRequest();
+                    cancelAiArtworkHold();
+                    hideAiGenerationStatus();
+                    document.getElementById('ai-generation-hint').classList.remove('active');
+                    saveSettings();
+                    return;
+                }
+                e.target.checked = false;
+                document.getElementById('ai-generation-terms-overlay').style.display = 'flex';
+            };
+            document.getElementById('ai-generation-terms-accept').onclick = () => {
+                closeAiGenerationTerms();
+                const warningOverlay = document.getElementById('ai-alpha-warning-overlay');
+                warningOverlay.style.display = 'flex';
+                document.getElementById('ai-alpha-warning-accept').focus();
+            };
+            document.getElementById('ai-alpha-warning-accept').onclick = () => {
+                state.aiAnimatedGeneration = true;
+                document.getElementById('ai-animated-generation-toggle').checked = true;
+                saveSettings();
+                document.getElementById('ai-alpha-warning-overlay').style.display = 'none';
+                document.getElementById('ai-animated-generation-toggle').focus();
+            };
+            document.getElementById('ai-alpha-warning-cancel').onclick = () => {
+                state.aiAnimatedGeneration = false;
+                document.getElementById('ai-animated-generation-toggle').checked = false;
+                document.getElementById('ai-alpha-warning-overlay').style.display = 'none';
+                document.getElementById('ai-animated-generation-toggle').focus();
+            };
+            document.getElementById('ai-generation-terms-cancel').onclick = () => {
+                state.aiAnimatedGeneration = false;
+                document.getElementById('ai-animated-generation-toggle').checked = false;
+                closeAiGenerationTerms();
+            };
             document.getElementById('reset-settings').onclick = resetSettingsToDefault;
 
             document.getElementById('notice-trigger').onclick = (e) => {
@@ -4159,6 +4382,47 @@
 
             document.getElementById('help-trigger').onclick = (e) => { e.stopPropagation(); e.target.blur(); openHelp(); };           
 
+            document.addEventListener('mousedown', (e) => {
+                if (!state.aiAnimatedGeneration || document.pointerLockElement !== document.body) return;
+                if (isLoading || isSettingsOpen || isHelpOpen || isDetailOpen || isCommandLineOpen) return;
+
+                const isCancelGesture = e.button === 2 || (e.button === 0 && !pointedCanvasForAi);
+                if (aiRequestState === 'sending') {
+                    if (isCancelGesture) pauseAiArtworkRequestForCancel();
+                    return;
+                }
+                if (aiRequestState === 'cancel-confirm') {
+                    if (isCancelGesture) {
+                        resetAiArtworkRequest();
+                        hideAiGenerationStatus();
+                    } else if (e.button === 0 && pointedCanvasForAi === aiSelectedCanvas) {
+                        resumeAiArtworkRequest();
+                    }
+                    return;
+                }
+                if (e.button !== 0 || !pointedCanvasForAi) return;
+
+                if (aiSelectedCanvas === pointedCanvasForAi) {
+                    if (pointedCanvasForAi.userData.isVideo) {
+                        showAiGenerationStatus(AI_VIDEO_UNSUPPORTED_MESSAGE);
+                    } else if (aiRequestState !== 'sending') {
+                        startAiArtworkRequest();
+                    }
+                } else {
+                    aiSelectedCanvas = null;
+                    resetAiArtworkRequest();
+                    hideAiGenerationStatus();
+                    aiHoldCanvas = pointedCanvasForAi;
+                    aiHoldStartedAt = performance.now();
+                    aiHoldProgress = 0;
+                }
+            });
+            document.addEventListener('contextmenu', (e) => {
+                if (state.aiAnimatedGeneration && (aiRequestState === 'sending' || aiRequestState === 'cancel-confirm')) {
+                    e.preventDefault();
+                }
+            });
+
             // 點擊事件：處理進入全螢幕與作品點擊
             document.getElementById('canvas-container').addEventListener('mousedown', (e) => {
                 hideFloorTitle();
@@ -4170,10 +4434,16 @@
                     return;
                 }
             });
+            window.addEventListener('mouseup', () => {
+                if (aiHoldStartedAt) cancelAiArtworkHold();
+            });
 
             document.addEventListener('pointerlockchange', () => {
                 const isLocked = document.pointerLockElement === document.body;
                 if (!isLocked && !isMobile) {
+                    cancelAiArtworkHold();
+                    if (aiRequestState === 'idle') hideAiGenerationStatus();
+                    document.getElementById('ai-generation-hint').classList.remove('active');
                     isPaused = true;
                     if (audioCtx && audioCtx.state === 'running') audioCtx.suspend();
                     if (isDetailOpen) closeDetail(); // 如果滑鼠鎖定丟失，關閉詳細資訊面板
@@ -4492,6 +4762,7 @@
             
             window.addEventListener('blur', () => {
                 stopMovement();
+                cancelAiArtworkHold();
                 if (floorKeyPressTimer) clearTimeout(floorKeyPressTimer);
                 floorKeyPressTimer = null;
                 isFloorKeyLongPress = false;
@@ -4557,6 +4828,7 @@
 
         function animate() {
             requestAnimationFrame(animate);
+            updateAiArtworkRequest();
 
             // 根據當前狀態，管理暫停選單的顯示，確保在任何游標解鎖的情況下都能正確顯示
             const isLocked = isMobile ? !isPaused : !!document.pointerLockElement;
@@ -4620,6 +4892,7 @@
             lastCameraYaw = player.rotation.y;
             lastCameraPitch = pitch.rotation.x;
 
+            pointedCanvasForAi = null;
             if (!isLoading && !isPaused) {
                 if (isMobile && isTouching) {
                     raycaster.setFromCamera(new THREE.Vector2((touchX/window.innerWidth)*2-1, -(touchY/window.innerHeight)*2+1), camera);
@@ -4630,6 +4903,7 @@
                 const intersectsArt = raycaster.intersectObjects(selectableArt);
                 const intersectsBench = raycaster.intersectObjects(bench.children);
                 const pointedCanvas = (intersectsArt.length > 0 && intersectsArt[0].distance < 30) ? intersectsArt[0].object : null;
+                pointedCanvasForAi = pointedCanvas;
                 const distToBench = player.position.distanceTo(benchPos);
                 canBenchInteract = intersectsBench.length > 0 && distToBench < 10;
                 
@@ -4660,12 +4934,12 @@
                     }
                 }
 
-                let shouldBeVisible = state.reticleVisible;
+                let shouldBeVisible = state.reticleVisible || (state.aiAnimatedGeneration && !!pointedCanvas);
                 if (isZooming || isInteractionBlocked || isFloorTitleActive || isMobile) shouldBeVisible = false;
                 
                 // 條件2: 長時間注視同一作品時隱藏
                 if (pointedCanvas && pointedCanvas === lastPointedCanvas) {
-                    if (isReticleFocusHidden) shouldBeVisible = false;
+                    if (isReticleFocusHidden && !(state.aiAnimatedGeneration && pointedCanvas)) shouldBeVisible = false;
                 } else {
                     isReticleFocusHidden = false; // 目標已變，重置狀態
                     clearTimeout(focusHideTimer); // 清除舊計時器
@@ -4678,7 +4952,61 @@
 
                 reticle.style.opacity = shouldBeVisible ? '1' : '0';
                 const canInteractWithArt = pointedCanvas && pointedCanvas.userData.artData.hasDetail;
-                reticle.classList.toggle('active', shouldBeVisible && (canInteractWithArt || (canBenchInteract && !isSitting)));
+                const canAiTargetArt = state.aiAnimatedGeneration && !!pointedCanvas;
+                reticle.classList.toggle('active', shouldBeVisible && (canInteractWithArt || canAiTargetArt || (canBenchInteract && !isSitting)));
+                reticle.classList.toggle('ai-pointing', shouldBeVisible && canAiTargetArt);
+
+                if (aiHoldStartedAt) {
+                    if (!state.aiAnimatedGeneration || aiHoldCanvas !== pointedCanvas || isInteractionBlocked || isDetailOpen) {
+                        cancelAiArtworkHold();
+                    } else {
+                        aiHoldProgress = Math.min(1, (performance.now() - aiHoldStartedAt) / AI_ARTWORK_HOLD_DURATION_MS);
+                        reticle.style.setProperty('--ai-hold-progress', aiHoldProgress);
+                        reticle.classList.add('ai-charging');
+                        if (aiHoldProgress >= 1) {
+                            aiSelectedCanvas = aiHoldCanvas;
+                            resetAiArtworkRequest();
+                            cancelAiArtworkHold();
+                            showAiGenerationStatus(aiSelectedCanvas.userData.isVideo
+                                ? AI_VIDEO_UNSUPPORTED_MESSAGE
+                                : '您目前選擇了此畫作，再次按下左鍵開始生成影片');
+                        }
+                    }
+                } else {
+                    reticle.classList.remove('ai-charging');
+                }
+
+                const aiStatus = document.getElementById('ai-generation-status');
+                const aiStatusMessage = document.getElementById('ai-generation-status-message');
+                if (state.aiAnimatedGeneration && ['sending', 'cancel-confirm', 'failed'].includes(aiRequestState)) {
+                    const requestMessage = aiRequestState === 'sending'
+                        ? '正在傳送請求至伺服器...'
+                        : aiRequestState === 'cancel-confirm'
+                            ? '確定要取消嗎？再次點擊右鍵或非畫作區域取消工作'
+                            : '伺服器連線失敗，請重試';
+                    if (!aiStatus.classList.contains('active') || aiStatusMessage.textContent !== requestMessage
+                        || !aiStatus.classList.contains('has-progress')) {
+                        showAiGenerationStatus(requestMessage, true);
+                    }
+                } else if (state.aiAnimatedGeneration && aiRequestState !== 'failed-dismissed'
+                    && aiSelectedCanvas && aiSelectedCanvas === pointedCanvas && !isInteractionBlocked && !isDetailOpen) {
+                    const selectedMessage = aiSelectedCanvas.userData.isVideo
+                        ? AI_VIDEO_UNSUPPORTED_MESSAGE
+                        : '您目前選擇了此畫作，再次按下左鍵確認即開始生成影片';
+                    if (!aiStatus.classList.contains('active') || aiStatusMessage.textContent !== selectedMessage) {
+                        showAiGenerationStatus(selectedMessage);
+                    }
+                } else if (aiStatus.classList.contains('active')) {
+                    hideAiGenerationStatus();
+                }
+
+                const aiHint = document.getElementById('ai-generation-hint');
+                const showAiHint = state.aiAnimatedGeneration && !!pointedCanvas && !isInteractionBlocked && !isDetailOpen && !isMobile;
+                document.getElementById('ai-generation-hint-label').textContent =
+                    aiSelectedCanvas && aiSelectedCanvas === pointedCanvas
+                        ? (aiSelectedCanvas.userData.isVideo ? '選擇其他圖片後再試一次' : '再次按下開始生成影片')
+                        : '長按選擇此畫作生成影片';
+                aiHint.classList.toggle('active', showAiHint);
 
                 // 控制 Q 鍵提示燈的顯示與閃爍
                 const showQPrompt = canInteractWithArt && !isDetailOpen && !isInteractionBlocked;
