@@ -56,15 +56,20 @@
         .f-title { font-size: 52px; letter-spacing: 35px; font-weight: 100; color: #fff; margin-bottom: 15px; text-transform: uppercase; white-space: nowrap; }
         .f-subtitle { font-size: 14px; letter-spacing: 12px; color: rgba(255,255,255,0.4); text-transform: uppercase; white-space: nowrap; }
         .f-hint { font-size: 10px; letter-spacing: 4px; color: rgba(255,255,255,0.3); margin-top: 180px; text-transform: uppercase; }
-        #level-indicator {
+        #status-stack {
             position: absolute; top: 24px; left: 50%; transform: translateX(-50%);
-            z-index: 4100; pointer-events: none; display: none; opacity: 0;
+            z-index: 4100; display: flex; flex-direction: column; align-items: center; gap: 10px;
+            width: max-content; max-width: calc(100vw - 32px); pointer-events: none;
+        }
+        #level-indicator {
+            position: relative; display: none; opacity: 0; transform: translateY(-8px);
+            max-width: 100%; box-sizing: border-box;
             padding: 8px 16px; border: 1px solid rgba(255,255,255,0.18);
             border-radius: 999px; background: rgba(0,0,0,0.32); backdrop-filter: blur(10px);
             color: rgba(255,255,255,0.95); font-size: 12px; letter-spacing: 4px; text-transform: uppercase;
-            transition: opacity 0.35s ease, transform 0.35s ease;
+            transition: opacity 0.3s ease, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
-        #level-indicator.active { opacity: 1; transform: translateX(-50%) translateY(0); }
+        #level-indicator.active { opacity: 1; transform: translateY(0); }
 
         body, html { margin: 0; padding: 0; width: 100vw; height: 100dvh; overflow: hidden; background-color: #000; font-family: 'Optima', 'Segoe UI', sans-serif; -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none; overscroll-behavior: none; }
         #canvas-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; }
@@ -151,11 +156,8 @@
         .focus-tick { display: block; width: 13px; height: 3px; border-radius: 999px; background: rgba(255,255,255,0.46); }
 
         #music-now-playing, #ai-generation-status {
-            position: absolute;
-            top: 24px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 4100;
+            position: relative;
+            transform: translateY(-8px);
             pointer-events: none;
             display: none;
             opacity: 0;
@@ -170,16 +172,21 @@
             text-transform: uppercase;
             white-space: nowrap;
             text-align: center;
-            transition: opacity 0.35s ease, transform 0.35s ease;
+            max-width: 100%;
+            box-sizing: border-box;
+            transition: opacity 0.3s ease, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
         #music-now-playing.active, #ai-generation-status.active {
             display: flex;
             opacity: 1;
-            transform: translateX(-50%) translateY(0);
+            transform: translateY(0);
         }
-        #ai-generation-status { z-index: 4101; width: fit-content; max-width: calc(100vw - 32px); box-sizing: border-box; overflow: hidden; letter-spacing: 1px; line-height: 1.6; white-space: normal; }
+        #music-now-playing { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #ai-generation-status { width: fit-content; overflow: hidden; letter-spacing: 1px; line-height: 1.6; white-space: normal; }
         #ai-generation-status::before { content: ''; position: absolute; inset: 0; z-index: 0; transform: scaleX(var(--ai-request-progress, 0)); transform-origin: left center; background: rgba(255,255,255,0.28); filter: drop-shadow(4px 0 10px rgba(255,255,255,0.4)); opacity: 0; transition: transform 100ms linear, opacity 0.25s ease; pointer-events: none; }
         #ai-generation-status.has-progress::before { opacity: 1; }
+        #ai-generation-status.test-progress::before { transition: none; }
+        #ai-generation-status.progress-exit::before { transition: transform 260ms cubic-bezier(0.4, 0, 0.2, 1), opacity 0.12s ease; }
         #ai-generation-status-message { position: relative; z-index: 1; text-shadow: 0 1px 8px rgba(0,0,0,0.55); }
 
         #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #000; display: flex; align-items: center; justify-content: center; z-index: 2000; color: white; transition: opacity 0.8s ease; }
@@ -459,7 +466,13 @@
         <div class="f-subtitle" id="f-subtitle"></div>
         <div class="f-hint" data-lang-key="moveClose">移動以關閉標題</div>
     </div>
-    <div id="level-indicator">LEVEL 0 / 0</div>
+    <div id="status-stack">
+        <div id="level-indicator">LEVEL 0 / 0</div>
+        <div id="music-now-playing">Now Playing: -</div>
+        <div id="ai-generation-status" role="status" aria-live="polite">
+            <span id="ai-generation-status-message"></span>
+        </div>
+    </div>
 
     <div id="command-line-overlay" style="position: absolute; bottom: 120px; left: 50%; transform: translateX(-50%); width: 400px; background: rgba(0, 0, 0, 0.85); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.2); padding: 15px; display: none; z-index: 8000; flex-direction: column; align-items: center; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.5);">
         <div id="command-log-container" style="width: 100%; margin-bottom: 10px; display: flex; flex-direction: column; align-items: flex-start; max-height: 200px; overflow-y: auto; scrollbar-width: none;">
@@ -498,11 +511,6 @@
     </div>
     <div id="video-timer">00:00 / 00:00</div>
     <div id="focus-meter" aria-hidden="true"><div id="focus-meter-track"></div></div>
-    <div id="music-now-playing">Now Playing: -</div>
-    <div id="ai-generation-status" role="status" aria-live="polite">
-        <span id="ai-generation-status-message"></span>
-    </div>
-
     <div id="ui-layer">
         <div style="text-align: center; pointer-events: none;">
             <h1 style="font-weight: 100; margin-bottom: 60px; color: rgba(255,255,255,0.9);">LUMIÈRE SPACE</h1>
@@ -759,6 +767,10 @@
         let musicNowPlayingEl = null;
         let musicNowPlayingTimer = null;
         let musicNowPlayingFadeTimer = null;
+        let aiTestStatusTimer = null;
+        let aiTestProgressFrame = null;
+        let aiStatusHideTimer = null;
+        let aiStatusFadeTimer = null;
         let playMusicTrack = null;
 
         const DEFAULT_MUSIC_PLAYLIST = [
@@ -803,6 +815,53 @@
             musicNowPlayingEl.textContent = item ? `${nowPlayingLabel} ${item.title}` : `${nowPlayingLabel} ---`;
         };
 
+        const getStatusStackPositions = () => {
+            const stack = document.getElementById('status-stack');
+            return new Map(Array.from(stack.children)
+                .filter(item => getComputedStyle(item).display !== 'none')
+                .map(item => [item.id, item.getBoundingClientRect().top]));
+        };
+
+        const animateStatusStackReflow = (previousPositions) => {
+            requestAnimationFrame(() => {
+                const stack = document.getElementById('status-stack');
+                Array.from(stack.children).forEach(item => {
+                    if (getComputedStyle(item).display === 'none') return;
+                    const previousTop = previousPositions.get(item.id);
+                    if (previousTop === undefined) return;
+                    const offset = previousTop - item.getBoundingClientRect().top;
+                    if (Math.abs(offset) > 1) {
+                        item.animate(
+                            [{ transform: `translateY(${offset}px)` }, { transform: 'translateY(0)' }],
+                            { duration: 500, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' }
+                        );
+                    }
+                });
+            });
+        };
+
+        const showStatusStackItem = (item) => {
+            const previousPositions = getStatusStackPositions();
+            const isHidden = getComputedStyle(item).display === 'none';
+            if (isHidden) {
+                item.style.display = 'flex';
+                void item.offsetWidth;
+            }
+            item.classList.add('active');
+            if (isHidden) animateStatusStackReflow(previousPositions);
+        };
+
+        const hideStatusStackItem = (item) => {
+            if (getComputedStyle(item).display === 'none') return null;
+            item.classList.remove('active');
+            return setTimeout(() => {
+                if (item.classList.contains('active')) return;
+                const previousPositions = getStatusStackPositions();
+                item.style.display = 'none';
+                animateStatusStackReflow(previousPositions);
+            }, 350);
+        };
+
         const showMusicNowPlaying = () => {
             if (!musicNowPlayingEl || isPaused) return;
             const overlay = document.getElementById('floor-title-overlay');
@@ -812,8 +871,7 @@
                 musicNowPlayingFadeTimer = null;
             }
             if (!musicNowPlayingEl.classList.contains('active')) {
-                musicNowPlayingEl.style.display = 'flex';
-                musicNowPlayingEl.classList.add('active');
+                showStatusStackItem(musicNowPlayingEl);
             }
             if (musicNowPlayingTimer) {
                 clearTimeout(musicNowPlayingTimer);
@@ -821,11 +879,7 @@
             }
             musicNowPlayingTimer = setTimeout(() => {
                 if (musicNowPlayingEl) {
-                    musicNowPlayingEl.classList.remove('active');
-                    musicNowPlayingFadeTimer = setTimeout(() => {
-                        if (musicNowPlayingEl) musicNowPlayingEl.style.display = 'none';
-                        musicNowPlayingFadeTimer = null;
-                    }, 350);
+                    musicNowPlayingFadeTimer = hideStatusStackItem(musicNowPlayingEl);
                 }
                 musicNowPlayingTimer = null;
             }, 5000);
@@ -841,34 +895,79 @@
                 clearTimeout(musicNowPlayingFadeTimer);
                 musicNowPlayingFadeTimer = null;
             }
-            musicNowPlayingEl.classList.remove('active');
-            musicNowPlayingFadeTimer = setTimeout(() => {
-                if (musicNowPlayingEl) musicNowPlayingEl.style.display = 'none';
-                musicNowPlayingFadeTimer = null;
-            }, 350);
+            musicNowPlayingFadeTimer = hideStatusStackItem(musicNowPlayingEl);
         };
 
         const setAiGenerationProgress = (progress) => {
             document.getElementById('ai-generation-status').style.setProperty('--ai-request-progress', String(progress / 100));
         };
 
+        const animateAiTestProgress = (progress) => {
+            if (aiTestProgressFrame !== null) cancelAnimationFrame(aiTestProgressFrame);
+            const status = document.getElementById('ai-generation-status');
+            status.classList.add('test-progress');
+            setAiGenerationProgress(0);
+
+            const startedAt = performance.now();
+            const duration = 1400;
+            const updateProgress = (now) => {
+                const ratio = Math.min(1, (now - startedAt) / duration);
+                const easedRatio = ratio < 0.5
+                    ? 4 * ratio * ratio * ratio
+                    : 1 - Math.pow(-2 * ratio + 2, 3) / 2;
+                setAiGenerationProgress(progress * easedRatio);
+                if (ratio < 1) {
+                    aiTestProgressFrame = requestAnimationFrame(updateProgress);
+                } else {
+                    aiTestProgressFrame = null;
+                }
+            };
+
+            aiTestProgressFrame = requestAnimationFrame(updateProgress);
+        };
+
         const showAiGenerationStatus = (message, showProgress = false) => {
             const status = document.getElementById('ai-generation-status');
-            hideMusicNowPlaying();
+            if (aiStatusHideTimer) clearTimeout(aiStatusHideTimer);
+            if (aiStatusFadeTimer) clearTimeout(aiStatusFadeTimer);
+            aiStatusHideTimer = null;
+            aiStatusFadeTimer = null;
+            status.classList.remove('progress-exit');
             document.getElementById('ai-generation-status-message').textContent = message;
-            status.style.display = 'flex';
-            status.classList.add('active');
+            if (getComputedStyle(status).display === 'none') showStatusStackItem(status);
+            else status.classList.add('active');
             status.classList.toggle('has-progress', showProgress);
         };
 
         const hideAiGenerationStatus = () => {
             const status = document.getElementById('ai-generation-status');
-            status.classList.remove('active');
-            status.classList.remove('has-progress');
-            setAiGenerationProgress(0);
-            setTimeout(() => {
-                if (!status.classList.contains('active')) status.style.display = 'none';
-            }, 350);
+            if (aiStatusHideTimer || aiStatusFadeTimer) return;
+            if (!status.classList.contains('active') && !status.classList.contains('has-progress')) return;
+            if (aiTestProgressFrame !== null) cancelAnimationFrame(aiTestProgressFrame);
+            aiTestProgressFrame = null;
+            status.classList.remove('test-progress');
+            const currentProgress = parseFloat(status.style.getPropertyValue('--ai-request-progress')) || 0;
+            if (status.classList.contains('has-progress') && currentProgress > 0) {
+                status.classList.add('progress-exit');
+                void status.offsetWidth;
+                setAiGenerationProgress(0);
+                aiStatusHideTimer = setTimeout(finishHide, 260);
+            } else {
+                finishHide();
+            }
+
+            function finishHide() {
+                aiStatusHideTimer = null;
+                status.classList.remove('progress-exit', 'active', 'has-progress');
+                aiStatusFadeTimer = setTimeout(() => {
+                    if (!status.classList.contains('active')) {
+                        const previousPositions = getStatusStackPositions();
+                        status.style.display = 'none';
+                        animateStatusStackReflow(previousPositions);
+                    }
+                    aiStatusFadeTimer = null;
+                }, 350);
+            }
         };
 
         const resetAiArtworkRequest = () => {
@@ -3330,25 +3429,14 @@
             if (!indicator) return;
 
             updateLevelIndicator();
-            indicator.style.display = 'flex';
-            indicator.style.opacity = '0';
-            indicator.classList.remove('active');
             if (levelIndicatorFadeTimer) clearTimeout(levelIndicatorFadeTimer);
             if (levelIndicatorTimer) clearTimeout(levelIndicatorTimer);
-
-            requestAnimationFrame(() => {
-                indicator.style.opacity = '';
-                indicator.classList.add('active');
-            });
+            levelIndicatorFadeTimer = null;
+            showStatusStackItem(indicator);
 
             levelIndicatorTimer = setTimeout(() => {
-                indicator.classList.remove('active');
                 levelIndicatorTimer = null;
-                levelIndicatorFadeTimer = setTimeout(() => {
-                    indicator.style.display = 'none';
-                    indicator.style.opacity = '0';
-                    levelIndicatorFadeTimer = null;
-                }, 350);
+                levelIndicatorFadeTimer = hideStatusStackItem(indicator);
             }, 3000);
         }
 
@@ -3357,12 +3445,8 @@
             if (!indicator) return;
             if (levelIndicatorTimer) clearTimeout(levelIndicatorTimer);
             if (levelIndicatorFadeTimer) clearTimeout(levelIndicatorFadeTimer);
-            indicator.classList.remove('active');
             levelIndicatorTimer = null;
-            levelIndicatorFadeTimer = setTimeout(() => {
-                indicator.style.display = 'none';
-                levelIndicatorFadeTimer = null;
-            }, 350);
+            levelIndicatorFadeTimer = hideStatusStackItem(indicator);
         }
 
         function updatePromptStack() {
@@ -3444,7 +3528,7 @@
             document.getElementById('command-input').focus();
         }
 
-        const commandSuggestions = ['/help', '/renew', '/reload', '/fly', '/nightsky', '/hello', '/version', '/clear', '/test_title', '/test_wb', '/test_gpu'];
+        const commandSuggestions = ['/help', '/renew', '/reload', '/fly', '/nightsky', '/hello', '/version', '/clear', '/test_title', '/test_wb', '/test_gpu', '/test_AI'];
 
         function updateCommandHint() {
             const hint = document.getElementById('command-hint');
@@ -3499,6 +3583,13 @@
             if (input.startsWith('/fly ')) {
                 const argumentPrefix = input.slice(5).trimStart().toLowerCase();
                 return ['on', 'off'].filter(option => option.startsWith(argumentPrefix)).map(option => `/fly ${option}`);
+            }
+
+            if (input.toLowerCase().startsWith('/test_ai ')) {
+                const argumentPrefix = input.slice(9).trimStart().toLowerCase();
+                return ['Setup', 'noserver', 'token1', 'token2', 'token3']
+                    .filter(option => option.toLowerCase().startsWith(argumentPrefix))
+                    .map(option => `/test_AI ${option}`);
             }
 
             if (input === '/fly') return [];
@@ -3585,6 +3676,7 @@
                 addCommandLog("/test_title  - 測試展場標題與副標題顯示效果", "Help");
                 addCommandLog("/test_wb     - 檢測瀏覽器環境、運算支援與影片解碼", "Help");
                 addCommandLog("/test_gpu    - 檢測顯示卡效能、當前 FPS 及硬體加速", "Help");
+                addCommandLog("/test_AI <Setup|noserver|token1|token2|token3> - 測試 AI 生成提示", "Help");
                 document.getElementById('command-input').value = '/';
                 document.getElementById('command-input').focus();
             } else if (cmd === '/renew') {
@@ -3669,6 +3761,49 @@
                 }, 5000);
                 addCommandLog(`成功執行指令: ${cmd}`, 'TitleTest');
                 setTimeout(closeCommandLine, 500); 
+            } else if (/^\/test_ai(?:\s|$)/i.test(cmd)) {
+                const [, testCase] = cmd.match(/^\/test_ai(?:\s+(\S+))?$/i) || [];
+                const testCases = ['setup', 'noserver', 'token1', 'token2', 'token3'];
+                if (!testCase || !testCases.includes(testCase.toLowerCase())) {
+                    addCommandLog("請指定參數：/test_AI Setup、noserver、token1、token2 或 token3。", "error");
+                } else {
+                    let message;
+                    let progress = 0;
+                    const selectedTest = testCase.toLowerCase();
+                    if (selectedTest === 'setup') {
+                        message = '請指向並選取一幅畫作，再開始生成影片。';
+                    } else if (selectedTest === 'noserver') {
+                        message = '伺服器異常，請稍後再試。';
+                    } else if (selectedTest === 'token1' || selectedTest === 'token2') {
+                        const limitMinutes = selectedTest === 'token1' ? 2 : 5;
+                        const elapsedSeconds = Math.floor(Math.random() * (limitMinutes * 60)) + 1;
+                        const elapsedMinutes = Math.floor(elapsedSeconds / 60);
+                        const remainingSeconds = elapsedSeconds % 60;
+                        progress = (elapsedSeconds / (limitMinutes * 60)) * 100;
+                        const audience = selectedTest === 'token1' ? '訪客' : '已設定輸入金鑰的用戶';
+                        message = `${audience}可呼叫運算時間：${limitMinutes} 分鐘（已使用 ${elapsedMinutes} 分 ${String(remainingSeconds).padStart(2, '0')} 秒）`;
+                    } else {
+                        const resetHours = Math.floor(Math.random() * 24) + 1;
+                        message = `您的用量已用盡，請等待 ${resetHours} 小時後重置用量。`;
+                    }
+
+                    if (aiTestStatusTimer) clearTimeout(aiTestStatusTimer);
+                    const hasUsageProgress = selectedTest === 'token1' || selectedTest === 'token2';
+                    showAiGenerationStatus(message, hasUsageProgress);
+                    if (hasUsageProgress) {
+                        animateAiTestProgress(progress);
+                    } else {
+                        if (aiTestProgressFrame !== null) cancelAnimationFrame(aiTestProgressFrame);
+                        aiTestProgressFrame = null;
+                        document.getElementById('ai-generation-status').classList.remove('test-progress');
+                        setAiGenerationProgress(0);
+                    }
+                    aiTestStatusTimer = setTimeout(() => {
+                        aiTestStatusTimer = null;
+                        hideAiGenerationStatus();
+                    }, 7000);
+                    addCommandLog(`已顯示 AI 測試情境：${testCase}`, 'AiTest');
+                }
             } else if (cmd === '/hello') {
                 isTitleEasterEggActive = true;
                 if (titleEasterEggTimer) clearTimeout(titleEasterEggTimer);
@@ -3976,6 +4111,10 @@
 
         function showLoadingOverlay() {
             const overlay = document.getElementById('loading-overlay');
+            const bar = document.getElementById('loading-progress');
+            if (bar) {
+                bar.style.transition = 'width 0.3s cubic-bezier(0.22, 1, 0.36, 1)';
+            }
             overlay.style.display = 'flex';
             overlay.style.opacity = '0';
             void overlay.offsetWidth;
@@ -3986,12 +4125,21 @@
 
         function hideLoadingOverlay(fast = false) {
             const overlay = document.getElementById('loading-overlay');
-            overlay.style.opacity = '0';
+            const bar = document.getElementById('loading-progress');
+            const hasProgress = bar && parseFloat(bar.style.width) > 0;
+            if (hasProgress) {
+                bar.style.transition = 'width 260ms cubic-bezier(0.4, 0, 0.2, 1)';
+                void bar.offsetWidth;
+                bar.style.width = '0%';
+            }
             return new Promise(resolve => {
                 setTimeout(() => {
-                    overlay.style.display = 'none';
-                    resolve();
-                }, fast ? 180 : 400);
+                    overlay.style.opacity = '0';
+                    setTimeout(() => {
+                        overlay.style.display = 'none';
+                        resolve();
+                    }, fast ? 180 : 400);
+                }, hasProgress ? 260 : 0);
             });
         }
 
@@ -4978,26 +5126,28 @@
 
                 const aiStatus = document.getElementById('ai-generation-status');
                 const aiStatusMessage = document.getElementById('ai-generation-status-message');
-                if (state.aiAnimatedGeneration && ['sending', 'cancel-confirm', 'failed'].includes(aiRequestState)) {
-                    const requestMessage = aiRequestState === 'sending'
-                        ? '正在傳送請求至伺服器...'
-                        : aiRequestState === 'cancel-confirm'
-                            ? '確定要取消嗎？再次點擊右鍵或非畫作區域取消工作'
-                            : '伺服器連線失敗，請重試';
-                    if (!aiStatus.classList.contains('active') || aiStatusMessage.textContent !== requestMessage
-                        || !aiStatus.classList.contains('has-progress')) {
-                        showAiGenerationStatus(requestMessage, true);
+                if (!aiTestStatusTimer) {
+                    if (state.aiAnimatedGeneration && ['sending', 'cancel-confirm', 'failed'].includes(aiRequestState)) {
+                        const requestMessage = aiRequestState === 'sending'
+                            ? '正在傳送請求至伺服器...'
+                            : aiRequestState === 'cancel-confirm'
+                                ? '確定要取消嗎？再次點擊右鍵或非畫作區域取消工作'
+                                : '伺服器連線失敗，請重試';
+                        if (!aiStatus.classList.contains('active') || aiStatusMessage.textContent !== requestMessage
+                            || !aiStatus.classList.contains('has-progress')) {
+                            showAiGenerationStatus(requestMessage, true);
+                        }
+                    } else if (state.aiAnimatedGeneration && aiRequestState !== 'failed-dismissed'
+                        && aiSelectedCanvas && aiSelectedCanvas === pointedCanvas && !isInteractionBlocked && !isDetailOpen) {
+                        const selectedMessage = aiSelectedCanvas.userData.isVideo
+                            ? AI_VIDEO_UNSUPPORTED_MESSAGE
+                            : '您目前選擇了此畫作，再次按下左鍵確認即開始生成影片';
+                        if (!aiStatus.classList.contains('active') || aiStatusMessage.textContent !== selectedMessage) {
+                            showAiGenerationStatus(selectedMessage);
+                        }
+                    } else if (aiStatus.classList.contains('active')) {
+                        hideAiGenerationStatus();
                     }
-                } else if (state.aiAnimatedGeneration && aiRequestState !== 'failed-dismissed'
-                    && aiSelectedCanvas && aiSelectedCanvas === pointedCanvas && !isInteractionBlocked && !isDetailOpen) {
-                    const selectedMessage = aiSelectedCanvas.userData.isVideo
-                        ? AI_VIDEO_UNSUPPORTED_MESSAGE
-                        : '您目前選擇了此畫作，再次按下左鍵確認即開始生成影片';
-                    if (!aiStatus.classList.contains('active') || aiStatusMessage.textContent !== selectedMessage) {
-                        showAiGenerationStatus(selectedMessage);
-                    }
-                } else if (aiStatus.classList.contains('active')) {
-                    hideAiGenerationStatus();
                 }
 
                 const aiHint = document.getElementById('ai-generation-hint');
